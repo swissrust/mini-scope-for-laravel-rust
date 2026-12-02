@@ -118,3 +118,28 @@ async fn agents_get_no_tools_unless_asked_for(app: Application) {
         .assert_successful()
         .assert_output_missing("mini_scope_records");
 }
+
+#[laravel::test(app = create)]
+async fn without_a_token_the_records_are_only_read_under_the_application_s_own_names(
+    app: Application,
+) {
+    app.get("/_mini-scope/api/stats").await.assert_ok();
+    app.get("/_mini-scope/api/stats")
+        .header("host", "localhost:8000")
+        .await
+        .assert_ok();
+
+    // A page that points its own name at this machine, and one that asks from its own site.
+    app.get("/_mini-scope/api/stats")
+        .header("host", "attacker.example")
+        .await
+        .assert_unauthorized();
+    app.get("/_mini-scope/api/records")
+        .header("sec-fetch-site", "cross-site")
+        .await
+        .assert_unauthorized();
+    app.get("/_mini-scope/api/records")
+        .header("origin", "https://attacker.example")
+        .await
+        .assert_unauthorized();
+}
