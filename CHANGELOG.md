@@ -2,6 +2,14 @@
 
 All notable changes to this package are documented here. The package follows [semantic versioning](https://semver.org).
 
+## 1.0.1
+
+Security fixes from an audit of the package, and the first version numbered as stable.
+
+- A request's path was recorded whole, and with it the token of the framework's own password reset link, which agents with read-only tools could then read. A part of the path whose route parameter is named like a secret (`{token}`, `{signature}`, `{code}`, and the like) is recorded as `********`.
+- The check that keeps other sites' pages out of the token-less local mode reads the request's own `Host` header. Behind a proxy the application trusts, the framework takes `X-Forwarded-Host` for the host, which a page in the browser could write. A forwarded host has to be one of the application's own names too.
+- `MiniScopeConfig` no longer shows the token in its debug form.
+
 ## 0.1.0
 
 - Records requests, console commands, queued jobs, and scheduled tasks, and what each did: queries, cache and Redis calls, outgoing HTTP requests, emails, SMS, log lines, and reported errors.

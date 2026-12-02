@@ -61,7 +61,7 @@ Mini Scope reads the spans and events Laravel emits for [tracing](https://larave
 - Emails without recipients, subjects, or bodies. SMS without numbers.
 - No request or response bodies, no headers, no cookies, no session.
 
-Log lines are recorded as your code wrote them, and paths and cache keys as they are. Don't put secrets in any of them.
+Log lines are recorded as your code wrote them, and paths and cache keys as they are, with one exception: a part of the path whose route parameter is named like a secret, such as the `{token}` of a password reset link, is recorded as `********`. Don't put secrets anywhere else in them.
 
 ## Who can see it
 

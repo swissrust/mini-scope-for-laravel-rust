@@ -7,6 +7,7 @@ use laravel::config::Section;
 use laravel::http::{Next, Request, Response, middleware};
 
 use crate::config::{MiniScopeConfig, SHORTEST_TOKEN};
+use crate::local::is_asked_locally;
 
 /// Lets a request reach the dashboard's page when there is a way in at all: locally, or with a
 /// token, from an allowed address. Anyone else gets a 404, which doesn't tell them that there is
@@ -40,7 +41,7 @@ pub async fn authorize(
         (Some(token), Some(presented)) => same(token, presented),
         _ => false,
     };
-    if !presented && !(opens_without_a_token() && is_asked_locally(&request)) {
+    if !presented && !(opens_without_a_token() && is_asked_locally(&request, "")) {
         tracing::warn!(target: "mini_scope", ip = %request.ip(), "refused");
         laravel::abort!(401);
     }
@@ -71,32 +72,6 @@ pub(crate) fn opens_without_a_token() -> bool {
     let app = &laravel::config::config().app;
 
     app.debug && matches!(app.env.as_str(), "local" | "testing")
-}
-
-/// Whether the request was made to the application under a name that is its own, and not by a
-/// page on another site. Without a token, the browser is all that stands between the records
-/// and a page on the internet, and such a page can point its own name at this machine (DNS
-/// rebinding). The request still names the host it was made to.
-fn is_asked_locally(request: &Request) -> bool {
-    let host = request.host().to_ascii_lowercase();
-    let host = host
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .trim_end_matches('.');
-    let own = laravel::config::config().app.url.to_ascii_lowercase();
-    let own = own.split_once("://").map_or(own.as_str(), |(_, rest)| rest);
-    let own = own.split(['/', ':', '?', '#']).next().unwrap_or_default();
-
-    let known = host == "localhost"
-        || host.ends_with(".localhost")
-        || host.parse::<IpAddr>().is_ok()
-        || host == own;
-    let from_another_site = request.header("sec-fetch-site") == Some("cross-site")
-        || request
-            .header("origin")
-            .is_some_and(|origin| !origin.eq_ignore_ascii_case(&request.origin()));
-
-    known && !from_another_site
 }
 
 /// Compares without telling, by how long it takes, where the tokens differ.

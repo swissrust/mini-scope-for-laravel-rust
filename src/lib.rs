@@ -46,6 +46,7 @@ mod commands;
 mod config;
 mod dashboard;
 mod layer;
+mod local;
 mod provider;
 mod record;
 mod store;

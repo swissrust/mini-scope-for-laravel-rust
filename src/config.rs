@@ -4,7 +4,7 @@ use laravel::config::Section;
 pub(crate) const SHORTEST_TOKEN: usize = 32;
 
 /// The package's configuration, read from the `MINI_SCOPE_*` environment variables.
-#[derive(Debug, Clone, Section)]
+#[derive(Clone, Section)]
 pub struct MiniScopeConfig {
     /// Whether anything is recorded. Off, the provider registers nothing.
     #[env("MINI_SCOPE_ENABLED", default = true)]
@@ -38,4 +38,13 @@ pub struct MiniScopeConfig {
     /// Off unless you turn it on: log lines can hold what your users entered.
     #[env("MINI_SCOPE_MCP", default = false)]
     pub mcp: bool,
+}
+
+/// The configuration holds secrets, so its debug form names none of its values.
+impl std::fmt::Debug for MiniScopeConfig {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("MiniScopeConfig")
+            .finish_non_exhaustive()
+    }
 }

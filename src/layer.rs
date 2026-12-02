@@ -250,6 +250,9 @@ impl Layer<Registry> for Collect {
             .remove("otel.status_code")
             .is_some_and(|status| status == "error")
             || (kind == Kind::Request && status.is_some_and(|status| status >= 500));
+        if kind == Kind::Request {
+            hide_path_secrets(&mut fields);
+        }
         let title = title_of(kind, &fields, span.metadata().name());
         tidy(&mut fields);
         // Laravel's own ID of the request or job, which its log lines carry too.
@@ -377,6 +380,54 @@ fn title_of(kind: Kind, fields: &Map<String, Value>, name: &str) -> String {
     }
 }
 
+/// What a route parameter's name holds when its value lets someone in, as the `{token}` of the
+/// framework's own password reset page does.
+const SECRET_PARAMETERS: [&str; 8] = [
+    "token",
+    "secret",
+    "password",
+    "key",
+    "signature",
+    "code",
+    "hash",
+    "credential",
+];
+
+/// Hides the parts of a request's path that its route names as secrets. The records are kept
+/// for a day and read by agents; a reset link is good for an hour.
+fn hide_path_secrets(fields: &mut Map<String, Value>) {
+    let (Some(route), Some(path)) = (
+        fields.get("route").and_then(Value::as_str),
+        fields.get("path").and_then(Value::as_str),
+    ) else {
+        return;
+    };
+    let names: Vec<&str> = route.split('/').collect();
+    let parts: Vec<&str> = path.split('/').collect();
+    if names.len() != parts.len() {
+        return;
+    }
+
+    let hidden: Vec<&str> = names
+        .iter()
+        .zip(&parts)
+        .map(|(name, part)| {
+            let name = name.to_ascii_lowercase();
+            let is_secret = name.starts_with('{')
+                && SECRET_PARAMETERS.iter().any(|secret| name.contains(secret));
+
+            if is_secret { "********" } else { part }
+        })
+        .collect();
+    let hidden = hidden.join("/");
+
+    for field in ["path", "url.path"] {
+        if fields.contains_key(field) {
+            fields.insert(field.to_owned(), hidden.clone().into());
+        }
+    }
+}
+
 /// Takes away the fields that only repeat others in OpenTelemetry's words.
 fn tidy(fields: &mut Map<String, Value>) {
     fields.retain(|name, value| {
@@ -474,5 +525,19 @@ mod tests {
         assert!(matches("/build/*", "/build/app.js"));
         assert!(matches("*.map", "/build/app.js.map"));
         assert!(!matches("/build/*", "/orders"));
+    }
+
+    #[test]
+    fn a_secret_in_the_path_is_hidden_by_the_name_of_its_route_parameter() {
+        let mut fields = serde_json::json!({
+            "route": "/reset-password/{token}",
+            "path": "/reset-password/s3cret",
+        });
+        super::hide_path_secrets(fields.as_object_mut().expect("fields"));
+        assert_eq!(fields["path"], "/reset-password/********");
+
+        let mut fields = serde_json::json!({ "route": "/users/{user}", "path": "/users/7" });
+        super::hide_path_secrets(fields.as_object_mut().expect("fields"));
+        assert_eq!(fields["path"], "/users/7");
     }
 }
