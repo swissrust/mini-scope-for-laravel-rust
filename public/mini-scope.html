@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mini Scope</title>
+<style>
+:root {
+  --paper: #f4f1ea; --sheet: #fbf9f4; --ink: #1d1b16; --soft: #6b665a; --faint: #a39d8e;
+  --rule: #dcd6c8; --accent: #b4441f; --accent-soft: #f3ddd2; --ok: #2f6b4f; --bad: #b3261e; --bad-soft: #f6dedb;
+  --mono: "Berkeley Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14130f; --sheet: #1b1a15; --ink: #ece7da; --soft: #a39d8e; --faint: #6b665a;
+    --rule: #2e2c24; --accent: #f08a5d; --accent-soft: #3a2218; --ok: #7cc6a0; --bad: #ff8a80; --bad-soft: #3b1a17;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 13px/1.45 var(--mono); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 216px minmax(0, 1fr); height: 100%; }
+.app.with-detail { grid-template-columns: 216px minmax(0, 1fr) minmax(360px, 44%); }
+
+.rail { border-right: 1px solid var(--rule); padding: 22px 0 16px; display: flex; flex-direction: column; overflow-y: auto; }
+.brand { padding: 0 20px 18px; }
+.brand h1 { margin: 0; font: italic 600 25px/1 var(--serif); letter-spacing: -.01em; }
+.brand h1 span { color: var(--accent); }
+.brand p { margin: 6px 0 0; color: var(--soft); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kinds { list-style: none; margin: 0; padding: 0; }
+.kinds button { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 6px 20px; text-align: left; border-left: 3px solid transparent; }
+.kinds button:hover { background: var(--sheet); }
+.kinds button[aria-current="true"] { border-left-color: var(--accent); background: var(--sheet); font-weight: 600; }
+.kinds .name { flex: 1; }
+.kinds .name::first-letter { text-transform: uppercase; }
+.kinds .count { color: var(--soft); font-variant-numeric: tabular-nums; }
+.kinds .bad { color: var(--bad); font-variant-numeric: tabular-nums; }
+.kinds .gap { height: 10px; }
+.rail footer { margin-top: auto; padding: 16px 20px 0; color: var(--faint); font-size: 11px; }
+.rail footer button { color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { display: flex; gap: 14px; align-items: center; padding: 14px 22px; border-bottom: 1px solid var(--rule); }
+.bar input[type="search"] { flex: 1; min-width: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; padding: 7px 10px; }
+.bar input[type="search"]::placeholder { color: var(--faint); }
+.toggle { display: flex; align-items: center; gap: 6px; color: var(--soft); white-space: nowrap; user-select: none; }
+.toggle input { accent-color: var(--accent); margin: 0; }
+.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.live .pulse { background: var(--ok); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .live .pulse { animation: none; } }
+
+.list { flex: 1; overflow-y: auto; }
+.row { display: grid; grid-template-columns: 74px 84px minmax(0, 1fr) 76px; gap: 12px; align-items: baseline; width: 100%; padding: 7px 22px; text-align: left; border-bottom: 1px solid var(--rule); }
+.row:hover, .row[aria-current="true"] { background: var(--sheet); }
+.row[aria-current="true"] { box-shadow: inset 3px 0 var(--accent); }
+.row .time { color: var(--soft); font-variant-numeric: tabular-nums; }
+.row .kind { color: var(--soft); text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
+.row .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .took { text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
+.row.failed .title { color: var(--bad); }
+.row.failed .kind::before { content: "✕ "; color: var(--bad); }
+.tag { display: inline-block; margin-right: 8px; padding: 0 5px; border-radius: 2px; background: var(--accent-soft); color: var(--accent); font-size: 11px; }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.tag.ok { background: transparent; color: var(--ok); border: 1px solid var(--rule); }
+.empty, .more { padding: 30px 22px; color: var(--soft); }
+.empty strong { display: block; font: italic 600 19px/1.3 var(--serif); color: var(--ink); margin-bottom: 4px; }
+.more button { border: 1px solid var(--rule); border-radius: 3px; padding: 6px 14px; background: var(--sheet); }
+
+.detail { border-left: 1px solid var(--rule); background: var(--sheet); overflow-y: auto; padding: 20px 24px 40px; }
+.detail header { display: flex; align-items: start; gap: 12px; }
+.detail h2 { flex: 1; margin: 0; font: 600 14px/1.45 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+.detail .close { color: var(--soft); font-size: 18px; line-height: 1; padding: 2px 4px; }
+.detail .meta { margin: 8px 0 18px; color: var(--soft); }
+.detail h3 { margin: 26px 0 8px; font: italic 600 16px/1 var(--serif); }
+.fields { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 16px; }
+.fields dt { color: var(--soft); }
+.fields dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.step { display: grid; grid-template-columns: 70px minmax(0, 1fr) 64px; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 5px 0; border-top: 1px solid var(--rule); }
+.step:hover .what { text-decoration: underline; text-underline-offset: 3px; }
+.step .kind { color: var(--soft); text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
+.step .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step .took { text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
+.step.failed .what { color: var(--bad); }
+.step .when { grid-column: 1 / -1; height: 3px; background: var(--rule); border-radius: 2px; position: relative; }
+.step .when i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--accent); border-radius: 2px; }
+.step.failed .when i { background: var(--bad); }
+
+.gate { position: fixed; inset: 0; display: grid; place-items: center; background: var(--paper); padding: 24px; }
+.gate form { width: min(380px, 100%); }
+.gate h1 { margin: 0 0 6px; font: italic 600 34px/1 var(--serif); }
+.gate h1 span { color: var(--accent); }
+.gate p { color: var(--soft); margin: 0 0 18px; }
+.gate input { width: 100%; background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; padding: 9px 11px; }
+.gate button { margin-top: 10px; width: 100%; padding: 9px; border-radius: 3px; background: var(--ink); color: var(--paper); font-weight: 600; }
+.gate .wrong { color: var(--bad); min-height: 1.5em; margin-top: 8px; }
+[hidden] { display: none !important; }
+
+@media (max-width: 900px) {
+  .app, .app.with-detail { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .rail { border-right: 0; border-bottom: 1px solid var(--rule); padding: 14px 0 8px; }
+  .kinds { display: flex; overflow-x: auto; padding: 0 12px; }
+  .kinds button { border-left: 0; border-bottom: 3px solid transparent; padding: 6px 10px; white-space: nowrap; }
+  .kinds button[aria-current="true"] { border-bottom-color: var(--accent); }
+  .kinds .gap, .rail footer { display: none; }
+  .detail { position: fixed; inset: 0; border-left: 0; }
+  .row { grid-template-columns: 64px minmax(0, 1fr) 60px; }
+  .row .kind { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" hidden>
+  <nav class="rail" aria-label="Kinds">
+    <div class="brand"><h1>Mini <span>Scope</span></h1><p id="about"></p></div>
+    <ul class="kinds" id="kinds"></ul>
+    <footer><span id="kept"></span><br><button type="button" id="leave" hidden>Forget the token</button></footer>
+  </nav>
+  <main class="main">
+    <div class="bar">
+      <input type="search" id="search" placeholder="Search paths, SQL, messages, IDs…" aria-label="Search" autocomplete="off" spellcheck="false">
+      <label class="toggle"><input type="checkbox" id="failed"> failed only</label>
+      <label class="toggle live" id="live-label"><input type="checkbox" id="live" checked> <span class="pulse"></span> live</label>
+    </div>
+    <div class="list" id="list"></div>
+  </main>
+  <aside class="detail" id="detail" hidden aria-label="Record"></aside>
+</div>
+
+<div class="gate" id="gate" hidden>
+  <form id="gate-form" autocomplete="off">
+    <h1>Mini <span>Scope</span></h1>
+    <p>What this application did is not for everyone. Enter the token from <code>MINI_SCOPE_TOKEN</code>.</p>
+    <input type="password" id="token" aria-label="Token" autocomplete="off" required>
+    <button type="submit">Open</button>
+    <div class="wrong" id="wrong" role="alert"></div>
+  </form>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const API = "/_mini-scope/api";
+  const KEY = "mini-scope-token";
+  const $ = (id) => document.getElementById(id);
+  const state = { kind: "work", q: "", failed: false, live: true, records: [], next: null, open: null, kinds: [], counts: {} };
+
+  // Every text reaches the page through textContent: records hold what strangers sent.
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  };
+
+  const token = () => sessionStorage.getItem(KEY) || "";
+
+  async function ask(path) {
+    const headers = { accept: "application/json" };
+    if (token()) headers.authorization = "Bearer " + token();
+    const answer = await fetch(API + path, { headers, cache: "no-store", credentials: "same-origin" });
+    if (answer.status === 401) throw new Error("token");
+    if (!answer.ok) throw new Error("HTTP " + answer.status);
+    return answer.json();
+  }
+
+  const clock = (at) => new Date(at).toLocaleTimeString([], { hour12: false });
+  const day = (at) => new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "medium" });
+  const took = (ms) => ms === null || ms === undefined ? "" : ms >= 1000 ? (ms / 1000).toFixed(2) + " s" : ms >= 10 ? Math.round(ms) + " ms" : ms.toFixed(1) + " ms";
+  const plain = (value) => typeof value === "string" ? value : JSON.stringify(value, null, 2);
+
+  function tagOf(record) {
+    const fields = record.fields || {};
+    if (record.kind === "log") return el("span", "tag" + (record.failed ? " bad" : ""), fields.level);
+    if (fields.status !== undefined && (record.kind === "request" || record.kind === "http" || record.kind === "exception")) {
+      return el("span", "tag " + (fields.status >= 400 ? "bad" : "ok"), fields.status);
+    }
+    if (record.kind === "cache" && fields["cache.hit"] !== undefined) {
+      return el("span", "tag ok", fields["cache.hit"] ? "hit" : "miss");
+    }
+    return null;
+  }
+
+  function renderKinds() {
+    const list = $("kinds");
+    list.replaceChildren();
+    const total = Object.values(state.counts).reduce((sum, count) => sum + count.total, 0);
+    const entry = (kind, label, count) => {
+      const item = el("li");
+      const button = el("button");
+      button.type = "button";
+      button.setAttribute("aria-current", String(state.kind === kind));
+      button.append(el("span", "name", label), el("span", "count", count.total));
+      if (count.failed) button.append(el("span", "bad", count.failed + " ✕"));
+      button.addEventListener("click", () => { state.kind = kind; close(); renderKinds(); load(); });
+      item.append(button);
+      return item;
+    };
+    const work = state.kinds.slice(0, 4).map((kind) => state.counts[kind] || { total: 0, failed: 0 });
+    list.append(entry("work", "activity", { total: work.reduce((sum, count) => sum + count.total, 0), failed: work.reduce((sum, count) => sum + count.failed, 0) }));
+    list.append(el("li", "gap"));
+    state.kinds.forEach((kind, index) => {
+      if (index === 4 || index === 6) list.append(el("li", "gap"));
+      list.append(entry(kind, kind === "http" ? "HTTP client" : kind === "schedule" ? "scheduled" : kind, state.counts[kind] || { total: 0, failed: 0 }));
+    });
+    list.append(el("li", "gap"), entry("", "everything", { total, failed: 0 }));
+  }
+
+  function renderList() {
+    const list = $("list");
+    list.replaceChildren();
+    if (!state.records.length) {
+      const empty = el("div", "empty");
+      const filtered = state.q || state.failed;
+      empty.append(el("strong", "", filtered ? "Nothing matches." : "Nothing recorded yet."),
+        document.createTextNode(filtered ? "Try fewer words, or another kind." : "Open a page of your application, run a command, or dispatch a job."));
+      list.append(empty);
+      return;
+    }
+    for (const record of state.records) {
+      const row = el("button", "row" + (record.failed ? " failed" : ""));
+      row.type = "button";
+      row.setAttribute("aria-current", String(state.open === record.id));
+      const title = el("span", "title");
+      const tag = tagOf(record);
+      if (tag) title.append(tag);
+      title.append(document.createTextNode(record.title || "(nothing)"));
+      row.append(el("span", "time", clock(record.at)), el("span", "kind", record.kind), title, el("span", "took", took(record.duration_ms)));
+      row.title = day(record.at);
+      row.addEventListener("click", () => open(record.id));
+      list.append(row);
+    }
+    if (state.next) {
+      const more = el("div", "more");
+      const button = el("button", "", "Older records");
+      button.type = "button";
+      button.addEventListener("click", () => load(true));
+      more.append(button);
+      list.append(more);
+    }
+  }
+
+  function query(before) {
+    const params = new URLSearchParams();
+    if (state.kind === "work") params.set("work", "true");
+    else if (state.kind) params.set("kind", state.kind);
+    if (state.q) params.set("q", state.q);
+    if (state.failed) params.set("failed", "true");
+    if (before) params.set("before", before);
+    const text = params.toString();
+    return "/records" + (text ? "?" + text : "");
+  }
+
+  let asked = 0;
+  async function load(older) {
+    const mine = ++asked;
+    try {
+      const page = await ask(query(older ? state.next : null));
+      if (mine !== asked) return;
+      state.records = older ? state.records.concat(page.records) : page.records;
+      state.next = page.next;
+      renderList();
+    } catch (error) { failedWith(error); }
+  }
+
+  async function loadStats() {
+    try {
+      const stats = await ask("/stats");
+      state.kinds = stats.kinds;
+      state.counts = stats.counts;
+      $("about").textContent = stats.app;
+      $("kept").textContent = "Keeps " + stats.keep_hours + (stats.keep_hours === 1 ? " hour" : " hours");
+      document.title = "Mini Scope · " + stats.app;
+      renderKinds();
+      return true;
+    } catch (error) { failedWith(error); return false; }
+  }
+
+  async function open(id) {
+    state.open = id;
+    history.replaceState(null, "", "#" + encodeURIComponent(id));
+    renderList();
+    try {
+      const detail = await ask("/records/" + encodeURIComponent(id));
+      if (state.open !== id) return;
+      renderDetail(detail);
+    } catch (error) { if (error.message === "token") failedWith(error); else close(); }
+  }
+
+  function close() {
+    state.open = null;
+    history.replaceState(null, "", location.pathname);
+    $("detail").hidden = true;
+    $("app").classList.remove("with-detail");
+    renderList();
+  }
+
+  function renderDetail({ record, batch }) {
+    const pane = $("detail");
+    pane.replaceChildren();
+    const header = el("header");
+    const closer = el("button", "close", "×");
+    closer.type = "button";
+    closer.setAttribute("aria-label", "Close");
+    closer.addEventListener("click", close);
+    header.append(el("h2", "", record.title || "(nothing)"), closer);
+    const meta = [record.kind, day(record.at)];
+    if (record.duration_ms !== null) meta.push(took(record.duration_ms));
+    if (record.failed) meta.push("failed");
+    pane.append(header, el("div", "meta", meta.join(" · ")));
+
+    const fields = el("dl", "fields");
+    fields.append(el("dt", "", "id"), el("dd", "", record.id));
+    for (const [name, value] of Object.entries(record.fields || {})) {
+      fields.append(el("dt", "", name), el("dd", "", plain(value)));
+    }
+    pane.append(fields);
+
+    const root = batch.find((other) => other.id === record.batch);
+    const others = batch.filter((other) => other.id !== record.id);
+    if (others.length) {
+      pane.append(el("h3", "", root && root.id !== record.id ? "Happened in" : "What it did"));
+      const from = root ? root.at : batch[0].at;
+      const span = Math.max(root && root.duration_ms ? root.duration_ms : batch[batch.length - 1].at - from, 1);
+      for (const other of others) {
+        const step = el("button", "step" + (other.failed ? " failed" : ""));
+        step.type = "button";
+        const what = el("span", "what");
+        const tag = tagOf(other);
+        if (tag) what.append(tag);
+        what.append(document.createTextNode(other.title || "(nothing)"));
+        const when = el("span", "when");
+        const bar = el("i");
+        const left = Math.min(Math.max((other.at - from) / span, 0), 1);
+        bar.style.left = (left * 100).toFixed(2) + "%";
+        bar.style.width = (Math.min((other.duration_ms || 0) / span, 1 - left) * 100).toFixed(2) + "%";
+        when.append(bar);
+        step.append(el("span", "kind", other.kind), what, el("span", "took", took(other.duration_ms)), when);
+        step.addEventListener("click", () => open(other.id));
+        pane.append(step);
+      }
+    }
+    pane.hidden = false;
+    pane.scrollTop = 0;
+    $("app").classList.add("with-detail");
+  }
+
+  function failedWith(error) {
+    if (error.message !== "token") return;
+    const had = Boolean(token());
+    sessionStorage.removeItem(KEY);
+    $("app").hidden = true;
+    $("gate").hidden = false;
+    $("wrong").textContent = had ? "That token isn't right." : "";
+    $("token").focus();
+  }
+
+  async function start() {
+    if (!(await loadStats())) return;
+    $("gate").hidden = true;
+    $("app").hidden = false;
+    $("leave").hidden = !token();
+    await load();
+    // A link to a record opens it.
+    const linked = decodeURIComponent(location.hash.slice(1));
+    if (/^[0-9a-f]{24}$/.test(linked)) open(linked);
+  }
+
+  $("gate-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    sessionStorage.setItem(KEY, $("token").value.trim());
+    $("token").value = "";
+    start();
+  });
+  $("leave").addEventListener("click", () => { sessionStorage.removeItem(KEY); location.reload(); });
+
+  let typing;
+  $("search").addEventListener("input", (event) => {
+    clearTimeout(typing);
+    typing = setTimeout(() => { state.q = event.target.value.trim(); load(); }, 220);
+  });
+  $("failed").addEventListener("change", (event) => { state.failed = event.target.checked; load(); });
+  $("live").addEventListener("change", (event) => {
+    state.live = event.target.checked;
+    $("live-label").classList.toggle("live", state.live);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && state.open) close();
+    if (event.key === "/" && document.activeElement !== $("search") && $("gate").hidden) { event.preventDefault(); $("search").focus(); }
+  });
+
+  setInterval(() => {
+    if (!state.live || document.hidden || $("app").hidden) return;
+    loadStats();
+    // Only the first page refreshes itself, so reading older records isn't disturbed.
+    if ($("list").scrollTop < 40 && state.records.length <= 50) load();
+  }, 3000);
+
+  start();
+})();
+</script>
+</body>
+</html>
