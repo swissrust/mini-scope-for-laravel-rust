@@ -23,6 +23,7 @@ pub(crate) fn register() {
         .optional_text("search", "Only records that contain this text, such as a path, a job's name, or a table.")
         .flag("failed", "Only records that failed.")
         .optional_number("limit", "How many records, 20 unless said otherwise, at most 100.")
+        .requires("mini-scope.read")
         .handle(|arguments| async move {
             let store = store().await?;
             let limit = arguments["limit"].as_u64().map_or(20, |limit| limit.clamp(1, 100));
@@ -46,6 +47,7 @@ pub(crate) fn register() {
              scheduled task, oldest first: its queries, outgoing requests, log lines, and errors.",
         )
         .text("id", "The record's ID, from `mini_scope_records`.")
+        .requires("mini-scope.read")
         .handle(|arguments| async move {
             let store = store().await?;
             let id = arguments["id"].as_str().unwrap_or_default();

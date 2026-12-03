@@ -1,6 +1,6 @@
 [package]
 name = "mini-scope-for-laravel-rust"
-version = "1.0.1"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.99"
 description = "A searchable history of what your Laravel for Rust application did: requests, jobs, commands, scheduled tasks, queries, outgoing requests, mail, logs, and errors, with a dashboard."
@@ -17,7 +17,7 @@ name = "mini_scope"
 
 [dependencies]
 laravel-rust = { version = "0.1", default-features = false }
-mcp-for-laravel-rust = "1.0.1"
+mcp-for-laravel-rust = "1.2.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt"] }

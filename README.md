@@ -152,6 +152,8 @@ let everything_it_did = mini_scope::records(Filter::all().batch(&request.id)).aw
 
 ## AI agents
 
+A caller with a token of its own (`MCP_TOKENS`) needs an ability for these tools: `mini-scope.read` for `mini_scope_records`, `mini_scope_record`. The owner of `MCP_TOKEN` and `mcp:serve` at the terminal may call them all.
+
 The package ships an [agent skill](skills/mini-scope/SKILL.md), and tools for [MCP for Laravel Rust](https://crates.io/crates/mcp-for-laravel-rust):
 
 ```sh
