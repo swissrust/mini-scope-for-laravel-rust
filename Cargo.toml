@@ -1,6 +1,6 @@
 [package]
 name = "mini-scope-for-laravel-rust"
-version = "1.1.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.99"
 description = "A searchable history of what your Laravel for Rust application did: requests, jobs, commands, scheduled tasks, queries, outgoing requests, mail, logs, and errors, with a dashboard."
@@ -16,8 +16,8 @@ include = ["src/**", "public/**", "skills/**", "Cargo.toml", "README.md", "LICEN
 name = "mini_scope"
 
 [dependencies]
-laravel-rust = { version = "0.1", default-features = false }
-mcp-for-laravel-rust = "1.2.0"
+laravel-rust = { version = "0.2", default-features = false }
+mcp-for-laravel-rust = "2.0.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt"] }
@@ -25,4 +25,4 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "registry"] }
 
 [dev-dependencies]
-laravel-rust = { version = "0.1", default-features = false, features = ["database-sqlite"] }
+laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }
